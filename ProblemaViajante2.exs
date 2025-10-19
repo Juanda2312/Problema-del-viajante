@@ -1,0 +1,94 @@
+defmodule Viajero do
+  # Mapa de precios entre ciudades
+  @precios %{
+    {"A", "B"} => 850000,
+    {"A", "C"} => 420000,
+    {"A", "D"} => 980000,
+    {"B", "A"} => 770000,
+    {"B", "C"} => 660000,
+    {"B", "D"} => 530000,
+    {"C", "A"} => 510000,
+    {"C", "B"} => 900000,
+    {"C", "D"} => 710000,
+    {"D", "A"} => 630000,
+    {"D", "B"} => 800000,
+    {"D", "C"} => 490000
+  }
+
+  def main do
+    ciudades = ["A", "B", "C", "D"]
+    origen = ingresar_origen("Ingrese el origen deseado (A,B,C,o D):")
+
+    rutas = backtrack([origen], ciudades -- [origen], origen)
+
+    generar_mensaje_rutas(rutas)
+
+    rutas_con_costo =costo_total(rutas)
+
+    generar_mensaje_costos(rutas_con_costo)
+
+    mejor_ruta = calcular_mejor_ruta(rutas_con_costo)
+    generar_mensaje_mejor_ruta(mejor_ruta)
+  end
+
+  def ingresar_origen(mensaje) do
+  posibles = ["A", "B", "C", "D"]
+
+  origen =
+    mensaje
+    |> IO.gets()
+    |> String.trim()
+    |> String.upcase()
+
+  if origen in posibles do
+    origen
+  else
+    IO.puts("Origen no válido. Debe ser una de: A, B, C, o D ")
+    ingresar_origen(mensaje)
+    end
+  end
+
+  def backtrack(actual, [], origen) do
+    [actual ++ [origen]] # ruta completa que vuelve al origen
+  end
+
+  def backtrack(actual, restantes, origen) do
+    Enum.flat_map(restantes, fn ciudad ->
+      backtrack(actual ++ [ciudad], restantes -- [ciudad], origen)
+    end)
+  end
+
+  def costo_total(rutas) do
+      Enum.map(rutas, fn ruta -> {ruta, costo_ruta(ruta)} end)
+  end
+
+  def costo_ruta([_]), do: 0
+
+  def costo_ruta([a, b | resto]) do
+    cost = Map.get(@precios, {a, b}) || 0
+    cost + costo_ruta([b | resto])
+  end
+
+  def calcular_mejor_ruta(rutas_con_costo) do
+    Enum.min_by(rutas_con_costo, fn {_, costo} -> costo end)
+  end
+
+  def generar_mensaje_rutas(rutas) do
+    IO.puts("Todas las rutas posibles:")
+    Enum.each(rutas, &IO.inspect/1)
+  end
+
+  def generar_mensaje_costos(rutas_con_costo) do
+    IO.puts("\nCostos de cada ruta:")
+    Enum.each(rutas_con_costo, fn {ruta, costo} ->
+      IO.puts("#{Enum.join(ruta, " -> ")} = #{costo}")
+    end)
+  end
+
+  def generar_mensaje_mejor_ruta({mejor_ruta,costo}) do
+    IO.puts("\nMejor ruta encontrada:")
+    IO.puts("#{Enum.join(mejor_ruta, " -> ")} con costo #{costo}")
+  end
+end
+
+Viajero.main()
